@@ -7,6 +7,14 @@ Versionen nur zwei Stellen, ab 1.8.1 immer drei.
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-12-17
+
+### Geändert
+- Offene Gebühren sind übersichtlicher: Jeder Posten steht als eigene Karte
+  mit Symbol und Medienart, Titel, Grund und Frist in eigenen Zeilen und dem
+  Betrag rechts. Die Summen stehen darunter, wie bei einer Rechnung. Die
+  Spalte „Ausgewählt“ von der Website fällt weg.
+
 ## [1.11.1] - 2026-10-30
 
 ### Geändert
@@ -218,7 +226,8 @@ Erste veröffentlichte Version.
 - Mehrere Ausweise mit Konto-Umschalter.
 - Erinnerungen vor Fristende und Warnung vor Ausweisablauf.
 
-[Unreleased]: https://github.com/klggr81/Stadtbuecherei-GL-App/compare/v1.11.1...HEAD
+[Unreleased]: https://github.com/klggr81/Stadtbuecherei-GL-App/compare/v1.11.2...HEAD
+[1.11.2]: https://github.com/klggr81/Stadtbuecherei-GL-App/compare/v1.11.1...v1.11.2
 [1.11.1]: https://github.com/klggr81/Stadtbuecherei-GL-App/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/klggr81/Stadtbuecherei-GL-App/compare/v1.10.5...v1.11.0
 [1.10.5]: https://github.com/klggr81/Stadtbuecherei-GL-App/compare/v1.10.4...v1.10.5
