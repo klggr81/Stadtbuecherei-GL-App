@@ -1219,19 +1219,19 @@ private fun CollapsibleCard(
     }
 }
 
+/** Erst die einzelnen Posten (wie eine Rechnung), darunter die Summen. */
 @Composable
 private fun FeesContent(account: Account) {
+    val items = account.fees.table.asMaps().map(::feeItem)
+    if (items.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.forEach { FeeItemCard(it) }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
     KeyValue("Offene Gebühren", account.fees.open, account.fees.hasOpenFees)
     KeyValue("Einzahlungen", account.fees.paid)
     KeyValue("Kompletter Saldo", account.fees.balance)
-    if (!account.fees.table.isEmpty) {
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider()
-        account.fees.table.asMaps().forEach { row ->
-            Spacer(Modifier.height(8.dp))
-            row.forEach { (k, v) -> KeyValue(k, v) }
-        }
-    }
     if (account.fees.hasOpenFees) {
         Spacer(Modifier.height(8.dp))
         Text(
@@ -1239,6 +1239,89 @@ private fun FeesContent(account: Account) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** Ein Posten der Gebuehrentabelle, nach Spaltenueberschriften zugeordnet. */
+private class FeeItem(
+    val title: String,
+    val mediaType: String,
+    val reason: String,
+    /** Klammerzusatz des Grundes, z.B. "Frist: 07.01.2027". */
+    val reasonNote: String?,
+    val amount: String,
+    val details: Map<String, String>,
+)
+
+/**
+ * Die Spalten der Gebuehrentabelle variieren je nach Posten; zugeordnet wird
+ * wie bei Vorgemerkt ueber die Ueberschrift. Die Auswahl-Spalte ("Alle
+ * ausgewählt" / "Ausgewählt") gehoert zum Bezahlen auf der Website und entfaellt.
+ */
+private fun feeItem(row: Map<String, String>): FeeItem {
+    val cells = row.filterKeys { h ->
+        !h.contains("ausgewählt", ignoreCase = true) && !h.contains("auswahl", ignoreCase = true)
+    }
+    fun column(vararg names: String) =
+        cells.entries.firstOrNull { (h, _) -> names.any { h.contains(it, ignoreCase = true) } }
+    val titleCell = column("Titel")
+    val typeCell = column("Mediengruppe", "Medienart", "Medientyp")
+    val reasonCell = column("Grund")
+    val amountCell = column("Gebühr", "Betrag")
+    val rest = cells - listOfNotNull(titleCell, typeCell, reasonCell, amountCell).map { it.key }.toSet()
+
+    // "Leihgebühr für Ausleihe (Frist: 07.01.2027)" -> Grund + Zusatz in eigener Zeile
+    val reasonRaw = reasonCell?.value.orEmpty()
+    val split = Regex("""^(.+?)\s*\((.+)\)$""").find(reasonRaw)
+    return FeeItem(
+        title = titleCell?.value ?: reasonRaw.ifEmpty { "Gebühr" },
+        mediaType = typeCell?.value.orEmpty(),
+        reason = if (titleCell == null) "" else split?.groupValues?.get(1) ?: reasonRaw,
+        reasonNote = if (titleCell == null) null else split?.groupValues?.get(2),
+        amount = amountCell?.value.orEmpty(),
+        details = rest,
+    )
+}
+
+@Composable
+private fun FeeItemCard(item: FeeItem) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Row(Modifier.padding(12.dp)) {
+            ShapedIcon(
+                mediaTypeIcon(item.mediaType),
+                size = 40.dp,
+                colors = if (item.mediaType.isBlank()) IconPalette.Mustard
+                else mediaTypeColor(item.mediaType),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                if (item.mediaType.isNotBlank()) {
+                    MediaTypeLabel(item.mediaType)
+                    Spacer(Modifier.height(2.dp))
+                }
+                Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 3)
+                listOfNotNull(
+                    item.reason.ifBlank { null },
+                    item.reasonNote,
+                    *item.details.map { (k, v) -> "$k: $v" }.toTypedArray(),
+                ).forEach {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (item.amount.isNotBlank()) {
+                Spacer(Modifier.width(12.dp))
+                Text(item.amount, style = MaterialTheme.typography.titleSmall)
+            }
+        }
     }
 }
 
